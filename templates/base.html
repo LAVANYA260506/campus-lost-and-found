@@ -29,27 +29,21 @@
     </button>
     <div class="collapse navbar-collapse" id="navbarMain">
       <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'lostfound:lost_items' %}"><i class="bi bi-search"></i> Lost Items</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'lostfound:found_items' %}"><i class="bi bi-bag-check"></i> Found Items</a>
+        </li>
         {% if user.is_authenticated %}
           {% if user.is_admin_user %}
             <li class="nav-item">
               <a class="nav-link" href="{% url 'dashboard:admin_dashboard' %}"><i class="bi bi-speedometer2"></i> Dashboard</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'lostfound:admin_items' %}"><i class="bi bi-box-seam"></i> Items</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'lostfound:admin_claims' %}"><i class="bi bi-clipboard-check"></i> Claims</a>
-            </li>
-            <li class="nav-item">
               <a class="nav-link" href="{% url 'dashboard:admin_students' %}"><i class="bi bi-people"></i> Students</a>
             </li>
           {% else %}
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'lostfound:lost_items' %}"><i class="bi bi-search"></i> Lost Items</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'lostfound:found_items' %}"><i class="bi bi-bag-check"></i> Found Items</a>
-            </li>
             <li class="nav-item">
               <a class="nav-link position-relative" href="{% url 'lostfound:notifications' %}" id="notif-link">
                 <i class="bi bi-bell"></i>

@@ -3,7 +3,7 @@ Dashboard services — ORM aggregate queries for dashboards.
 Demonstrates: COUNT, GROUP BY, annotate, select_related, prefetch_related,
 aggregate functions, ordering, filtering.
 """
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 import datetime
@@ -21,10 +21,10 @@ def get_student_dashboard_stats(user):
         'total_items': items.count(),
         'lost_items': items.filter(report_type=Item.ReportType.LOST).count(),
         'found_items': items.filter(report_type=Item.ReportType.FOUND).count(),
-        'pending_items': items.filter(verification_status=Item.VerificationStatus.PENDING).count(),
-        'active_claims': claims.filter(status=Claim.Status.PENDING).count(),
-        'approved_claims': claims.filter(status=Claim.Status.APPROVED).count(),
-        'rejected_claims': claims.filter(status=Claim.Status.REJECTED).count(),
+        'active_claims': claims.filter(
+            status__in=(Claim.Status.PENDING, Claim.Status.APPROVED),
+            item__status=Item.Status.CLAIMED,
+        ).count(),
         'unread_notifications': Notification.objects.filter(user=user, is_read=False).count(),
     }
 
@@ -70,17 +70,13 @@ def get_admin_dashboard_stats():
         'total_items': items.count(),
         'lost_items': items.filter(report_type=Item.ReportType.LOST).count(),
         'found_items': items.filter(report_type=Item.ReportType.FOUND).count(),
-        'pending_verification': items.filter(verification_status=Item.VerificationStatus.PENDING).count(),
-        'approved_items': items.filter(verification_status=Item.VerificationStatus.APPROVED).count(),
-        'rejected_items': items.filter(verification_status=Item.VerificationStatus.REJECTED).count(),
-        'pending_claims': claims.filter(status=Claim.Status.PENDING).count(),
-        'approved_claims': claims.filter(status=Claim.Status.APPROVED).count(),
-        'rejected_claims': claims.filter(status=Claim.Status.REJECTED).count(),
+        'active_claims': claims.filter(
+            status__in=(Claim.Status.PENDING, Claim.Status.APPROVED),
+            item__status=Item.Status.CLAIMED,
+        ).count(),
         'returned_items': items.filter(status=Item.Status.RETURNED).count(),
-        'unclaimed_items': items.filter(
-            report_type=Item.ReportType.FOUND,
-            verification_status=Item.VerificationStatus.APPROVED,
-            status=Item.Status.ACTIVE
+        'available_found': items.filter(
+            report_type=Item.ReportType.FOUND, status=Item.Status.ACTIVE
         ).count(),
         'category_stats': list(category_stats),
         'monthly_stats': list(monthly_stats),

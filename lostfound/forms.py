@@ -99,25 +99,3 @@ class ItemSearchForm(forms.Form):
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
-
-class AdminClaimReviewForm(forms.ModelForm):
-    class Meta:
-        model = Claim
-        fields = ['status', 'admin_remarks']
-        widgets = {
-            'status': forms.Select(attrs={'class': 'form-select'}),
-            'admin_remarks': forms.Textarea(attrs={
-                'class': 'form-control', 'rows': 3,
-                'placeholder': 'Add remarks (optional for approval, recommended for rejection)...'
-            }),
-        }
-
-
-class AdminItemActionForm(forms.ModelForm):
-    class Meta:
-        model = Item
-        fields = ['verification_status', 'status']
-        widgets = {
-            'verification_status': forms.Select(attrs={'class': 'form-select'}),
-            'status': forms.Select(attrs={'class': 'form-select'}),
-        }

@@ -1,6 +1,6 @@
 # Campus Lost and Found
 
-A modern, full-stack, enterprise-grade college web portal built with **Python 3.13**, **Django 5.2**, **MySQL 8.0**, and **Bootstrap 5**. The system enables students to report, search, and reclaim lost belongings across campus, while providing administrators with a robust governance suite for listing verification, confidential claim adjudication, concurrent approval locking, and physical item handover tracking.
+A campus Lost and Found application built with **Python 3.13**, **Django 5.2**, **MySQL 8.0**, and **Bootstrap 5**. Students can post reports immediately, browse listings without signing in, claim found items, message each other privately, and mark handovers complete.
 
 ---
 
@@ -30,14 +30,14 @@ A modern, full-stack, enterprise-grade college web portal built with **Python 3.
 
 ## Overview & Architecture
 
-Colleges and university campuses frequently experience misplaced belongings—such as student identity cards, laptops, calculators, laboratory manuals, keys, and wallets. Traditional notice boards and social media groups lack verification, confidentiality, structured search, and ownership proof.
+Colleges and university campuses frequently experience misplaced belongings—such as student identity cards, laptops, calculators, laboratory manuals, keys, and wallets. This application provides simple searchable listings and private communication between the finder and claimant.
 
 **Campus Lost and Found** addresses this with a dual-role architecture:
 - **Role-Based Access Control (RBAC):** Strict partition between `STUDENT` and `ADMIN` roles.
-- **Verification Pipeline:** Newly submitted lost/found reports require administrative review before public display to prevent spam or inappropriate postings.
-- **Confidential Claims System:** Claimants provide private ownership proof (e.g., serial numbers, unique scratches, internal contents) accessible only by administrators.
-- **ACID-Compliant Concurrency Control:** Claim approvals use `transaction.atomic()` and row-level locks (`select_for_update()`) to prevent race conditions and conflicting approvals.
-- **Handover Coordination:** Once a claim is approved, a secure internal messaging channel opens between the finder and verified claimant.
+- **Immediate Listings:** New reports appear immediately in the matching Lost or Found listing; anyone can browse and search without signing in.
+- **Direct Claims:** A claim reserves an available found item immediately. Owners cannot claim their own reports, and an item can have only one active claim.
+- **Private Handover Coordination:** The finder and claimant can message and view each other's contact details while coordinating the handover.
+- **Simple Resolution:** Either participant can mark the item returned. A claimant may withdraw to release it.
 
 ---
 
@@ -49,37 +49,31 @@ Colleges and university campuses frequently experience misplaced belongings—su
 - **Item Reporting:**
   - Dedicated forms for **Lost Items** and **Found Items**.
   - Photo upload with client & server-side MIME type validation and 5 MB size limits.
-  - Automatic `PENDING` verification status upon submission.
+  - Reports are visible as soon as they are submitted.
 - **Listing & Search:**
   - Responsive card-based item browsing with badge indicators.
   - Multi-parameter search: keyword (name, description, location), category filter, date range, and sort order.
   - Server-side pagination using Django ORM.
 - **Ownership Claims:**
   - Submit claim with detailed description and private proof of ownership.
-  - Automated validation: Students cannot claim their own found items; duplicate pending claims for the same item are blocked at both model constraint and form levels.
+  - Automated validation: students cannot claim their own reports, already-reserved items, or returned items.
+  - Claim withdrawal releases the item for another student.
 - **Handover Coordination & Messaging:**
-  - Secure conversation room for item handover once claim is approved.
-  - Access restricted exclusively to verified claimant and finder.
+  - Secure conversation room available immediately to the finder and active claimant.
+  - Either participant can mark the item returned after handover.
 - **Real-Time Notifications:**
-  - Status updates on listing verification, claim approvals/rejections, and new messages.
+  - Notifications for new claims, returned items, and messages.
   - AJAX unread count polling with badge counter in navigation bar.
 
 ### Administrator Capabilities
 - **Admin Dashboard:**
-  - Executive statistics: total students, total items, lost vs. found distribution, pending verifications, pending claims, and successfully returned counts.
+  - Executive statistics: total students, reports, active claims, available found items, and returned counts.
   - Visual analytics: top reported categories and most active student reporters.
 - **Student Account Management:**
   - Searchable student registry with department and status filters.
   - View comprehensive student activity history (all reports and claims).
   - One-click account activation and deactivation.
-- **Item Listing Moderation:**
-  - Review submitted lost and found reports.
-  - Approve listings for public display or reject with administrative remarks.
-  - Status history audit logging (`ItemStatusHistory`) for tracking state changes.
-- **Claim Adjudication & Concurrency Protection:**
-  - Review claimant information alongside confidential ownership proof.
-  - Atomic approval: Approving a claim marks the item as `CLAIMED`, auto-rejects all competing pending claims, and notifies all affected students.
-  - Official return marking: Transition item to `RETURNED` upon physical handover.
+- **System Maintenance:** Manage categories and maintain application records through Django Admin. Administrators do not approve reports or claims in the student workflow.
 
 ---
 
@@ -277,8 +271,9 @@ python manage.py test lostfound
 
 ### Test Coverage Highlights:
 - **Authentication & Validation:** Registration with duplicate USN and email rejection, login authentication, deactivated account blocks, profile editing.
-- **Reporting & Visibility:** Lost/found creation with `PENDING` verification, public listing filtration, 404 enforcement on unauthorized item views.
-- **Claim Logic & Concurrency:** Own-item claim prevention, duplicate pending claim prevention, atomic approval, competing claim auto-rejection.
+- **Reporting & Visibility:** Lost/found reports appear immediately; public browse, search, filters, and pagination work without login.
+- **Claim Logic & Concurrency:** Claims reserve found items immediately; own-item claims and competing active claims are blocked; withdrawal releases the item.
+- **Handover:** Finder and claimant can message immediately and either participant can resolve the item.
 - **Authorization (RBAC):** Students blocked from admin routes, unauthenticated users redirected to login, private handover message privacy.
 
 ---
@@ -287,10 +282,10 @@ python manage.py test lostfound
 
 1. **Authentication & Password Security:** Utilizes Django's Argon2/PBKDF2 SHA-256 password hashing.
 2. **Cross-Site Request Forgery (CSRF):** Protected via Django's `CsrfViewMiddleware` and `{% csrf_token %}` across all state-mutating forms.
-3. **Role-Based Authorization:** Custom decorators `_admin_required` and `_student_required` protect all administrative endpoints.
+3. **Role-Based Authorization:** Student-only decorators protect report and claim actions; administrative account-management endpoints remain restricted to admins.
 4. **File Upload Hardening:** Validated against allowed image MIME types (`image/jpeg`, `image/png`, `image/gif`, `image/webp`) and strictly capped at 5 MB.
-5. **Database Concurrency Protection:** Employs `@transaction.atomic` combined with `select_for_update()` to eliminate race conditions during claim approval.
-6. **Confidentiality:** Claimant ownership evidence is hidden from public item detail pages and exposed only to verified administrators.
+5. **Database Concurrency Protection:** Item rows are locked during claim reservation and resolution to prevent conflicting active claims.
+6. **Confidentiality:** Contact details and message threads are shown only to the finder and active claimant.
 
 ---
 

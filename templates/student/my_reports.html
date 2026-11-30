@@ -33,7 +33,6 @@
               <th>Category</th>
               <th>Type</th>
               <th>Incident Date</th>
-              <th>Verification</th>
               <th>Lifecycle Status</th>
               <th>Date Submitted</th>
               <th class="text-end">Actions</th>
@@ -64,15 +63,6 @@
                 </td>
                 <td>{{ item.report_date|date:"M d, Y" }}</td>
                 <td>
-                  {% if item.verification_status == 'PENDING' %}
-                    <span class="badge-pending"><i class="bi bi-hourglass-split me-1"></i>Pending</span>
-                  {% elif item.verification_status == 'APPROVED' %}
-                    <span class="badge-approved"><i class="bi bi-check-circle me-1"></i>Approved</span>
-                  {% else %}
-                    <span class="badge-rejected"><i class="bi bi-x-circle me-1"></i>Rejected</span>
-                  {% endif %}
-                </td>
-                <td>
                   {% if item.status == 'ACTIVE' %}
                     <span class="badge bg-success-subtle text-success">Active</span>
                   {% elif item.status == 'CLAIMED' %}
@@ -89,7 +79,7 @@
                     <a href="{% url 'lostfound:item_detail' item.pk %}" class="btn btn-outline-secondary" title="View Details">
                       <i class="bi bi-eye"></i>
                     </a>
-                    {% if item.verification_status == 'PENDING' %}
+                    {% if item.status == 'ACTIVE' %}
                       <a href="{% url 'lostfound:edit_report' item.pk %}" class="btn btn-outline-primary" title="Edit Report">
                         <i class="bi bi-pencil"></i>
                       </a>

@@ -45,14 +45,10 @@ def admin_dashboard(request):
     """Admin dashboard with system-wide statistics."""
     stats = dashboard_services.get_admin_dashboard_stats()
     recent_items = Item.objects.select_related('user', 'category').order_by('-created_at')[:8]
-    pending_claims = Claim.objects.filter(
-        status=Claim.Status.PENDING
-    ).select_related('item', 'claimant').order_by('-created_at')[:8]
 
     return render(request, 'admin_panel/dashboard.html', {
         'stats': stats,
         'recent_items': recent_items,
-        'pending_claims': pending_claims,
     })
 
 

@@ -7,7 +7,7 @@
     <h1 class="h3 fw-bold text-primary-campus mb-1">
       <i class="bi bi-clipboard-check-fill text-accent me-2"></i>My Ownership Claims
     </h1>
-    <p class="text-muted-campus mb-0">Track verification status and updates for your submitted item claims.</p>
+    <p class="text-muted-campus mb-0">View your claimed items, contact the finder, or withdraw a claim.</p>
   </div>
   <a href="{% url 'lostfound:found_items' %}" class="btn btn-campus btn-sm">
     <i class="bi bi-search me-1"></i>Browse Found Items
@@ -28,8 +28,8 @@
               <th>Category</th>
               <th>Submitted Date</th>
               <th>Claim Status</th>
-              <th>Admin Review</th>
-              <th>Handover / Contact</th>
+              <th>Item Status</th>
+              <th>Contact / Action</th>
               <th class="text-end">Action</th>
             </tr>
           </thead>
@@ -51,30 +51,29 @@
                 <td><span class="badge bg-light text-dark border">{{ claim.item.category.name }}</span></td>
                 <td class="text-muted-campus small">{{ claim.created_at|date:"M d, Y" }}</td>
                 <td>
-                  {% if claim.status == 'PENDING' %}
-                    <span class="badge-pending"><i class="bi bi-hourglass-split me-1"></i>Under Review</span>
-                  {% elif claim.status == 'APPROVED' %}
-                    <span class="badge-approved"><i class="bi bi-check-circle-fill me-1"></i>Approved</span>
+                  {% if claim.status == 'PENDING' or claim.status == 'APPROVED' %}
+                    {% if claim.item.status == 'RETURNED' %}
+                      <span class="badge-approved">Returned</span>
+                    {% elif claim.item.status == 'CLAIMED' %}
+                      <span class="badge-claimed">Reserved</span>
+                    {% else %}
+                      <span class="badge-pending">No longer active</span>
+                    {% endif %}
                   {% else %}
-                    <span class="badge-rejected"><i class="bi bi-x-circle-fill me-1"></i>Rejected</span>
-                  {% endif %}
-                </td>
-                <td style="max-width:200px;">
-                  {% if claim.admin_remarks %}
-                    <span class="small text-muted-campus">{{ claim.admin_remarks }}</span>
-                  {% elif claim.status == 'PENDING' %}
-                    <span class="small text-muted-campus fst-italic">Awaiting admin review</span>
-                  {% else %}
-                    <span class="small text-muted-campus fst-italic">No remarks</span>
+                    <span class="badge-rejected">Withdrawn / inactive</span>
                   {% endif %}
                 </td>
                 <td>
-                  {% if claim.status == 'APPROVED' %}
+                  {% if claim.status == 'PENDING' or claim.status == 'APPROVED' %}
                     <a href="{% url 'lostfound:message_conversation' claim.item.pk claim.item.user.pk %}" class="btn btn-accent btn-sm">
-                      <i class="bi bi-chat-dots-fill me-1"></i>Chat with Finder
+                      <i class="bi bi-chat-dots-fill me-1"></i>Message Finder
                     </a>
-                  {% else %}
-                    <span class="small text-muted-campus fst-italic">Available after approval</span>
+                    {% if claim.item.status == 'CLAIMED' %}
+                      <form method="post" action="{% url 'lostfound:withdraw_claim' claim.pk %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Withdraw your claim and release this item?">Withdraw</button>
+                      </form>
+                    {% endif %}
                   {% endif %}
                 </td>
                 <td class="text-end">

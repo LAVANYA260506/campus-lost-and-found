@@ -35,11 +35,6 @@
             <span class="badge-found fs-6"><i class="bi bi-bag-check me-1"></i>FOUND ITEM</span>
           {% endif %}
           <span class="badge-{{ item.status|lower }}">{{ item.status }}</span>
-          {% if item.verification_status == 'PENDING' %}
-            <span class="badge-pending">Pending Verification</span>
-          {% elif item.verification_status == 'REJECTED' %}
-            <span class="badge-rejected">Rejected</span>
-          {% endif %}
         </div>
 
         <h1 class="fw-800 text-primary-campus mb-3" style="font-size:1.6rem;">{{ item.name }}</h1>
@@ -102,7 +97,7 @@
     <div class="card-campus mb-3">
       <div class="card-header-campus"><h6><i class="bi bi-gear me-2"></i>Your Item</h6></div>
       <div class="card-body-campus">
-        {% if item.verification_status == 'PENDING' %}
+        {% if item.status == 'ACTIVE' %}
           <a href="{% url 'lostfound:edit_report' item.pk %}" class="btn-outline-campus w-100 mb-2 justify-content-center"><i class="bi bi-pencil me-1"></i> Edit</a>
           <form method="post" action="{% url 'lostfound:delete_report' item.pk %}">
             {% csrf_token %}
@@ -114,7 +109,7 @@
         {% else %}
           <div class="alert alert-info alert-campus" style="font-size:.85rem;">
             <i class="bi bi-info-circle me-1"></i>
-            This item cannot be edited after verification.
+            This report can no longer be edited.
           </div>
         {% endif %}
       </div>
@@ -126,61 +121,67 @@
     <div class="card-campus mb-3">
       <div class="card-header-campus"><h6 style="color:var(--accent);"><i class="bi bi-hand-index-thumb-fill me-2"></i>Claim This Item</h6></div>
       <div class="card-body-campus">
-        <p style="font-size:.88rem;color:var(--text-muted);">Think this is yours? Submit a claim with proof of ownership.</p>
+        <p style="font-size:.88rem;color:var(--text-muted);">Think this is yours? Claim it to reserve it and contact the finder.</p>
         <a href="{% url 'lostfound:submit_claim' item.pk %}" class="btn-accent w-100 justify-content-center">
-          <i class="bi bi-clipboard-plus me-1"></i> Submit Claim
+          <i class="bi bi-clipboard-plus me-1"></i> Claim This Item
         </a>
       </div>
     </div>
-    {% elif existing_claim %}
+    {% endif %}
+    {% if existing_claim %}
     <div class="card-campus mb-3">
       <div class="card-header-campus"><h6>Your Claim</h6></div>
       <div class="card-body-campus">
         <div class="text-center py-2">
-          {% if existing_claim.status == 'PENDING' %}<span class="badge-pending">Claim Pending Review</span>
-          {% elif existing_claim.status == 'APPROVED' %}<span class="badge-approved">Claim Approved ✓</span>
-          {% else %}<span class="badge-rejected">Claim Rejected</span>{% endif %}
-          {% if existing_claim.admin_remarks %}
-            <div class="mt-2 p-2 rounded" style="background:var(--bg);font-size:.85rem;">
-              <strong>Admin:</strong> {{ existing_claim.admin_remarks }}
-            </div>
+          {% if existing_claim.status == 'PENDING' or existing_claim.status == 'APPROVED' %}
+            {% if item.status == 'RETURNED' %}<span class="badge-approved">Returned</span>
+            {% else %}<span class="badge-claimed">Reserved for you</span>{% endif %}
+          {% else %}
+            <span class="badge-rejected">Claim no longer active</span>
           {% endif %}
         </div>
       </div>
     </div>
     {% endif %}
 
-    <!-- Messaging (if approved claimant) -->
-    {% if existing_claim and existing_claim.status == 'APPROVED' and user != item.user %}
+    {% if active_claim and user.is_authenticated and user == item.user or active_claim and user == active_claim.claimant %}
     <div class="card-campus mb-3">
-      <div class="card-header-campus"><h6><i class="bi bi-chat-dots me-2"></i>Contact Finder</h6></div>
+      <div class="card-header-campus"><h6><i class="bi bi-chat-dots me-2"></i>Handover Coordination</h6></div>
       <div class="card-body-campus">
-        <a href="{% url 'lostfound:message_conversation' item.pk item.user.pk %}" class="btn-primary-campus w-100 justify-content-center">
-          <i class="bi bi-chat me-1"></i> Send Message
-        </a>
+        {% if user == item.user %}
+          <p class="mb-2"><strong>Claimant:</strong> {{ active_claim.claimant.full_name|default:active_claim.claimant.username }}</p>
+          <div class="small text-muted-campus mb-2">
+            {{ active_claim.claimant.email }}
+            {% if active_claim.claimant.phone_number %}<br>{{ active_claim.claimant.phone_number }}{% endif %}
+          </div>
+          <a href="{% url 'lostfound:message_conversation' item.pk active_claim.claimant.pk %}" class="btn-primary-campus w-100 justify-content-center">
+            <i class="bi bi-chat me-1"></i> Message Claimant
+          </a>
+        {% else %}
+          <p class="mb-2"><strong>Finder:</strong> {{ item.user.full_name|default:item.user.username }}</p>
+          <div class="small text-muted-campus mb-2">
+            {{ item.user.email }}
+            {% if item.user.phone_number %}<br>{{ item.user.phone_number }}{% endif %}
+          </div>
+          <a href="{% url 'lostfound:message_conversation' item.pk item.user.pk %}" class="btn-primary-campus w-100 justify-content-center">
+            <i class="bi bi-chat me-1"></i> Message Finder
+          </a>
+        {% endif %}
+        <div class="small text-muted-campus mt-2">Contact details are shared only with the people involved in this claim.</div>
       </div>
     </div>
     {% endif %}
 
-    <!-- Admin actions -->
-    {% if user.is_admin_user %}
+    {% if can_resolve %}
     <div class="card-campus mb-3">
-      <div class="card-header-campus"><h6 style="color:var(--danger);"><i class="bi bi-shield-fill me-2"></i>Admin Actions</h6></div>
+      <div class="card-header-campus"><h6><i class="bi bi-check-circle me-2"></i>Complete Handover</h6></div>
       <div class="card-body-campus">
-        <form method="post" action="{% url 'lostfound:admin_item_action' item.pk %}">
+        <form method="post" action="{% url 'lostfound:resolve_item' item.pk %}">
           {% csrf_token %}
-          <textarea name="remarks" class="form-control mb-2" rows="2" placeholder="Remarks (optional)..." style="border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:.85rem;"></textarea>
-          <div class="action-buttons">
-            {% if item.verification_status == 'PENDING' %}
-              <button type="submit" name="action" value="approve" class="btn-accent flex-fill justify-content-center"><i class="bi bi-check-lg"></i> Approve</button>
-              <button type="submit" name="action" value="reject" class="btn btn-outline-danger flex-fill" style="border-radius:var(--radius-sm);font-weight:600;" data-confirm="Reject this item?"><i class="bi bi-x-lg"></i> Reject</button>
-            {% endif %}
-            {% if item.status == 'CLAIMED' %}
-              <button type="submit" name="action" value="returned" class="btn-primary-campus w-100 justify-content-center mt-1" data-confirm="Mark as returned?"><i class="bi bi-check-circle me-1"></i> Mark Returned</button>
-            {% endif %}
-          </div>
+          <button type="submit" class="btn-primary-campus w-100 justify-content-center" data-confirm="Mark this item as returned?">
+            <i class="bi bi-check-circle me-1"></i> Mark Returned
+          </button>
         </form>
-        <a href="{% url 'lostfound:admin_items' %}" class="btn btn-sm btn-outline-secondary w-100 mt-2">← Back to Items</a>
       </div>
     </div>
     {% endif %}

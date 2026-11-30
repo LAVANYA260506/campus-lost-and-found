@@ -92,9 +92,7 @@
                   {% else %}<span class="badge-found">Found</span>{% endif %}
                 </td>
                 <td>
-                  {% if item.verification_status == 'PENDING' %}<span class="badge-pending">Pending</span>
-                  {% elif item.verification_status == 'APPROVED' %}<span class="badge-approved">Approved</span>
-                  {% else %}<span class="badge-rejected">Rejected</span>{% endif %}
+                  <span class="badge-{{ item.status|lower }}">{{ item.get_status_display }}</span>
                 </td>
                 <td class="text-muted-campus" style="font-size:.8rem;">{{ item.created_at|date:"M d" }}</td>
               </tr>

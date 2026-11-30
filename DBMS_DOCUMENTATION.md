@@ -11,7 +11,7 @@ Historically, institutions rely on physical notice boards, scattered departmenta
 2. **Exposure of Sensitive Data:** Physical notices often publish student names, phone numbers, and identifying serial numbers publicly.
 3. **No Concurrency Control:** Conflicting claims lead to disputes or double handover.
 4. **Poor Searchability & Traceability:** Students cannot filter or search items by category, location, or date.
-5. **Absence of Audit Trail:** Campus administrators have no records of when items were found, who reviewed them, or who collected them.
+5. **Absence of Audit Trail:** Item lifecycle changes need a history so participants can track reservation, withdrawal, and handover.
 
 ---
 
@@ -32,14 +32,14 @@ The primary objectives of the Campus Lost and Found DBMS are:
 - **User Management:** Support dual roles (`STUDENT` and `ADMIN`). Store profile attributes including USN, department, semester, and contact information.
 - **Categorization:** Categorize items under pre-defined categories.
 - **Reporting Workflow:** Allow authenticated students to submit Lost and Found reports with location, incident date, detailed descriptions, and photographs.
-- **Moderation Workflow:** All submissions are marked `PENDING` until an administrator approves or rejects them.
-- **Claim Governance:** Students can submit claims with confidential proof of ownership. Admins review evidence and approve or reject claims.
-- **Handover Coordination:** Once a claim is approved, a secure private messaging channel is provisioned between finder and claimant.
-- **Notifications:** Automatic real-time status notifications for listing verification, claim decisions, and new messages.
+- **Direct Listings:** Authenticated students submit reports that appear immediately in public Lost and Found listings.
+- **Direct Claims:** A claim atomically reserves an available found item; self-claims, competing active claims, and claims on returned items are blocked.
+- **Handover Coordination:** The finder and claimant can message immediately. Either participant may mark the item returned; withdrawal releases the item.
+- **Notifications:** The finder is notified of a new claim, both parties are notified of return, and message recipients are notified of new messages.
 
 ### 3.2 Non-Functional Requirements
 - **Data Integrity:** Strict foreign key constraints and transactional consistency across all state transitions.
-- **Performance & Scalability:** Indexed query paths for high-frequency filters (`report_type`, `verification_status`, `status`, `report_date`, `claimant`).
+- **Performance & Scalability:** Indexed query paths for high-frequency filters (`report_type`, `status`, `report_date`, `claimant`).
 - **Confidentiality:** Proof of ownership details and private messages must never be accessible to unauthorized students.
 - **Auditability:** Complete historical logging of every status modification.
 
@@ -279,16 +279,14 @@ erDiagram
 ## 9. Concurrency Control & Transactions
 
 ### The Lost-Claim Race Condition
-If two administrators review claims for the same found item concurrently, or if multiple students submit conflicting claims simultaneously, inconsistent states could emerge without transactional isolation.
+If multiple students attempt to claim the same found item simultaneously, inconsistent states could emerge without transactional isolation.
 
 ### Solution Implementation:
-1. **`@transaction.atomic`**: Wraps the entire approval logic in a single ACID transaction.
-2. **`select_for_update()`**: Issues `SELECT ... FOR UPDATE` row-level locks on the target `Claim` and `Item` records in MySQL, forcing concurrent transactions to wait until the lock is released.
-3. **Competing Claim Resolution**: When a claim is approved:
-   - The approved claim is marked `APPROVED`.
-   - The item status transitions from `ACTIVE` to `CLAIMED`.
-   - All other pending claims for that item are automatically updated to `REJECTED`.
-   - Notifications are dispatched to all affected parties within the atomic boundary.
+1. **`@transaction.atomic`**: Wraps the claim reservation and item status update in one transaction.
+2. **`select_for_update()`**: Locks the target found item in MySQL so competing claim requests serialize.
+3. **Single Active Claim**: The first valid claim moves the item from `ACTIVE` to `CLAIMED`. Other claims are refused until the claimant withdraws or the item is returned.
+
+The existing verification and claim-review columns are retained for compatibility with historical records, but they no longer control public visibility or the normal claim workflow.
 
 ---
 

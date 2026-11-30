@@ -41,12 +41,12 @@
 
     <div class="card-campus">
       <div class="card-header-campus">
-        <h6 class="mb-0"><i class="bi bi-shield-lock-fill me-2 text-accent"></i>Proof of Ownership</h6>
+        <h6 class="mb-0">        <i class="bi bi-chat-square-text-fill me-2 text-accent"></i>Claim Details</h6>
       </div>
       <div class="card-body-campus p-4">
         <div class="alert alert-info alert-campus mb-4">
           <i class="bi bi-info-circle-fill me-1"></i>
-          <strong>Confidential Verification:</strong> Your ownership evidence is strictly shared with administrators to verify your claim. It will not be made public.
+          Submitting this claim reserves the item immediately. You and the finder can then coordinate directly.
         </div>
 
         <form method="post" novalidate>
@@ -85,7 +85,7 @@
           <div class="d-flex justify-content-end gap-2 pt-3 border-top">
             <a href="{% url 'lostfound:item_detail' item.pk %}" class="btn btn-outline-campus">Cancel</a>
             <button type="submit" class="btn btn-campus">
-              <i class="bi bi-send-fill me-1"></i>Submit Claim for Verification
+              <i class="bi bi-send-fill me-1"></i>Claim Item
             </button>
           </div>
         </form>

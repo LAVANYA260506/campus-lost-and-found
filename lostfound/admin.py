@@ -14,6 +14,8 @@ class ItemAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'report_type', 'category', 'user', 'status', 'created_at')
     list_filter = ('report_type', 'status', 'category')
     search_fields = ('name', 'description', 'location')
+    exclude = ('verification_status',)
+    readonly_fields = ('status',)
 
 
 @admin.register(Claim)
@@ -21,6 +23,7 @@ class ClaimAdmin(admin.ModelAdmin):
     list_display = ('id', 'item', 'claimant', 'status', 'reviewed_by', 'created_at')
     list_filter = ('status',)
     search_fields = ('item__name', 'claimant__username')
+    readonly_fields = ('status', 'admin_remarks', 'reviewed_by', 'reviewed_at')
 
 
 @admin.register(ItemStatusHistory)

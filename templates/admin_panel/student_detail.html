@@ -99,8 +99,7 @@
                   <th>Item</th>
                   <th>Type</th>
                   <th>Category</th>
-                  <th>Verification</th>
-                  <th>Lifecycle</th>
+                  <th>Status</th>
                   <th>Date</th>
                 </tr>
               </thead>
@@ -108,7 +107,7 @@
                 {% for item in items %}
                   <tr>
                     <td>
-                      <a href="{% url 'lostfound:admin_item_action' item.pk %}" class="fw-semibold text-primary-campus">
+                      <a href="{% url 'lostfound:item_detail' item.pk %}" class="fw-semibold text-primary-campus">
                         {{ item.name }}
                       </a>
                     </td>
@@ -117,11 +116,6 @@
                       {% else %}<span class="badge-found">Found</span>{% endif %}
                     </td>
                     <td>{{ item.category.name }}</td>
-                    <td>
-                      {% if item.verification_status == 'PENDING' %}<span class="badge-pending">Pending</span>
-                      {% elif item.verification_status == 'APPROVED' %}<span class="badge-approved">Approved</span>
-                      {% else %}<span class="badge-rejected">Rejected</span>{% endif %}
-                    </td>
                     <td><span class="badge bg-light text-dark border">{{ item.get_status_display }}</span></td>
                     <td class="text-muted-campus small">{{ item.created_at|date:"M d, Y" }}</td>
                   </tr>
@@ -157,19 +151,18 @@
                   <tr>
                     <td class="font-monospace">#{{ claim.pk }}</td>
                     <td>
-                      <a href="{% url 'lostfound:admin_claim_detail' claim.pk %}" class="fw-semibold text-primary-campus">
+                      <a href="{% url 'lostfound:item_detail' claim.item.pk %}" class="fw-semibold text-primary-campus">
                         {{ claim.item.name }}
                       </a>
                     </td>
                     <td>
-                      {% if claim.status == 'PENDING' %}<span class="badge-pending">Pending</span>
-                      {% elif claim.status == 'APPROVED' %}<span class="badge-approved">Approved</span>
-                      {% else %}<span class="badge-rejected">Rejected</span>{% endif %}
+                      {% if claim.status == 'PENDING' or claim.status == 'APPROVED' %}<span class="badge-claimed">Active</span>
+                      {% else %}<span class="badge-rejected">Inactive</span>{% endif %}
                     </td>
                     <td class="text-muted-campus small">{{ claim.created_at|date:"M d, Y" }}</td>
                     <td class="text-end">
-                      <a href="{% url 'lostfound:admin_claim_detail' claim.pk %}" class="btn btn-outline-campus btn-sm py-0 px-2">
-                        Inspect
+                      <a href="{% url 'lostfound:item_detail' claim.item.pk %}" class="btn btn-outline-campus btn-sm py-0 px-2">
+                        View Item
                       </a>
                     </td>
                   </tr>

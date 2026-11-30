@@ -55,14 +55,14 @@ class Item(models.Model):
     report_date = models.DateField()
     image = models.ImageField(upload_to='items/', blank=True, null=True)
 
-    # Lifecycle status: what has happened to this item
+    # Lifecycle status: active, reserved by a claim, or returned.
     status = models.CharField(
         max_length=10,
         choices=Status.choices,
         default=Status.ACTIVE,
         db_index=True
     )
-    # Verification status: has admin approved this listing?
+    # Retained for compatibility with existing records; no longer gates visibility.
     verification_status = models.CharField(
         max_length=10,
         choices=VerificationStatus.choices,
@@ -87,8 +87,8 @@ class Item(models.Model):
 
     @property
     def is_visible(self):
-        """Item is visible to other students only when approved."""
-        return self.verification_status == self.VerificationStatus.APPROVED
+        """Active reports are visible without an approval step."""
+        return self.status == self.Status.ACTIVE
 
 
 class Claim(models.Model):
